@@ -51,10 +51,10 @@ If ($Daysago -eq 4) {
 }
 
 If ($PSBoundParameters.ContainsKey('Verbose')) { 
-	$Stats["VerboseWasUsed:"] "$true"
+	$Stats["VerboseWasUsed:"] = "$true"
 	Add-Content -Path $LogFile -Value "$(Get-Timestamp) EVENT: Starting Script in Verbose mode!"
 } Else { 
-	$Stats["VerboseWasUsed:"] "$false"
+	$Stats["VerboseWasUsed:"] = "$false"
 }
 
 
