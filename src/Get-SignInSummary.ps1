@@ -8,8 +8,8 @@
 .EXAMPLE
   .\gather_failed_logins.ps1 -Property "Example" -Verbose
 .NOTES
-  Author: YOUR NAME HERE
-  Date: 2026-12-04
+  Author: kittykrat
+  Date: 2026-12-07
 #>
 
 [CmdletBinding()]
