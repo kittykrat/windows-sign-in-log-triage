@@ -13,7 +13,8 @@
 #>
 [CmdletBinding()]
   param(
-  [string]$Daysago = 4
+  	[ValidateRange(1, 365)]
+  	[int]$DaysAgo = 4
 )
 
 $ErrorActionPreference = "Stop"
