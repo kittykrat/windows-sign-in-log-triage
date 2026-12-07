@@ -13,22 +13,22 @@
 #>
 [CmdletBinding()]
   param(
-  [string]$Daysago
+  [string]$Daysago = 4
 )
 
-If (!Daysago) {$Datesrch = (Get-Date).AddDays(-1) } Else { $Datesrch = (Get-Date).AddDays(-$Daysago)}
+If ($Daysago = 4) { $StartDate = (Get-Date).AddDays(-4) } Else { $StartDate = (Get-Date).AddDays(-$Daysago)}
 
 $ErrorActionPreference = "Stop"
 
-$Stats = [ordered]@{"Errors"=0; "Warnings"=0; "FailedLogins"=0}
+$Stats = [ordered]@{"FailedLogins:"=0; "MostFailures:"=""; "MostCommonIP:"=""; "TimeRange:"=""; "Errors:"=0; "Warnings:"=0}
 
 Function Add-LogEntry($Level, $Message)
 {
   $LogMessage = "$(Get-Timestamp) ${Level}: $Message"
   Add-Content -Path $LogFfile -Value $LogMessage
   Switch ($Level) {
-  "WARNING" { $Stats["Warnings"]++ ; Break}
-  "ERROR" { $Stats["Errors"]++ ; Break}
+  "WARNING" { $Stats["Warnings:"]++ ; Break}
+  "ERROR" { $Stats["Errors:"]++ ; Break}
   }
 }
 
@@ -48,24 +48,24 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 ### BEGINNING OF SCRIPT ###
 ###########################
 
-$Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue).Count
+$Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue).Count
 Write-Verbose " $Count failed logons identified within the file."
 
-$FailedAcc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue |
+$FailedAcc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
 Group-Object -Property {$_.Properties[5].Value |
 Select-Object Count, @{Name='AccountName'; Expression{$_.Name}} |
 Sort-Object Count -Descending |
 Select-Object -First 1 -ExpandProperty AccountName
 Write-Verbose " $FailedAcc had the most login failures." -ForegroundColor DarkCyan
 
-$FailedIP = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue |
+$FailedIP = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
 Group-Object -Property {$_.Properties[19].Value |
 Select-Object Count, @{Name='IPAddress'; Expression{$_.Name}} |
 Sort-Object Count -Descending |
 Select-Object -First 1 -ExpandProperty IPAddress
 Write-Verbose " $FailedIP is the IP assocaited with the most login failures." -ForegroundColor DarkCyan
 
-Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
+Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
   [PSCustomObject]@{
     TimeCreated = $($_.TimeCreated).ToString("o")
     ComputerName = $_.MachineName
@@ -76,8 +76,10 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrc
 } | ConvertTo-Json | Set-Content -Path "$PSScriptRoot\output.json"
 
 # Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | Format-List *
-$FailedLogCount = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue}).Count
-($Stats["FailedLogins"] += $FailedLogCount)
+$Stats["FailedLogins:"] += $Count
+$Stats["MostFailures:"] = $Mostfailedloginacc
+$Stats["MostCommonIP:"] = $Mostfailedip
+$Stats["TimeRange:"] = "$Daysago Days ago"
 
 
 #####################
