@@ -23,7 +23,7 @@ $Stats = [ordered]@{"FailedLogins:"=0; "MostFailures:"="NULL"; "MostCommonIP:"="
 Function Add-LogEntry($Level, $Message)
 {
   $LogMessage = "$(Get-Timestamp) ${Level}: $Message"
-  Add-Content -Path $LogFfile -Value $LogMessage
+  Add-Content -Path $LogFile -Value $LogMessage
   Switch ($Level) {
   "WARNING" { $Stats["Warnings:"]++ ; Break}
   "ERROR" { $Stats["Errors:"]++ ; Break}
@@ -44,15 +44,15 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 
 If ($Daysago -eq 4) { 
 	$StartDate = (Get-Date).AddDays(-4) 
-	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User did not specify Daysago value, using defaults..."
+	Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: User did not specify Daysago value, using defaults..."
 } Else { 
 	$StartDate = (Get-Date).AddDays(-$Daysago)
-	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User specified Daysago value! Value: $Daysago"
+	Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: User specified Daysago value! Value: $Daysago"
 }
 
 If ($PSBoundParameters.ContainsKey('Verbose')) { 
 	$Stats["VerboseWasUsed:"] "$true"
-	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) EVENT: Starting Script in Verbose mode!"
+	Add-Content -Path $LogFile -Value "$(Get-Timestamp) EVENT: Starting Script in Verbose mode!"
 } Else { 
 	$Stats["VerboseWasUsed:"] "$false"
 }
@@ -67,11 +67,11 @@ $Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime
 
 # We evaluate the value of the $Count to see our next action.
 If ($Count -eq 0){
-	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) WARNING: No Events found within selected time range.""
+	Add-Content -Path $LogFile -Value "$(Get-Timestamp) WARNING: No Events found within selected time range.""
 	Write-Warning "WARNING: No Events found within selected time range."
 	$Stats["Warnings:"]++
 } Else {
-	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Count failed logons identified within the file."
+	Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: $Count failed logons identified within the file."
 
 	Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
 	  [PSCustomObject]@{
@@ -81,8 +81,8 @@ If ($Count -eq 0){
 	    'IP Address' $_.Properties [19].Value
 	  }
 	} | ConvertTo-Json | Set-Content -Path "$PSScriptRoot\output.json"
-	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: Successfully exported to JSON."
-	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) FILECREATED: $PSScriptRoot\Output\output.json"
+	Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: Successfully exported to JSON."
+	Add-Content -Path $LogFile -Value "$(Get-Timestamp) FILECREATED: $PSScriptRoot\Output\output.json"
 
 	# Querying the User Account that is associated with the most failed logins on the device.
 	$Mostfailedloginacc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
@@ -92,11 +92,11 @@ If ($Count -eq 0){
 	Select-Object -First 1 -ExpandProperty AccountName
 	
 	If ([string]::IsNullOrWhiteSpace($Mostfailedloginacc)) {
-		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) ERROR: No user was able to be identified."
+		Add-Content -Path $LogFile -Value "$(Get-Timestamp) ERROR: No user was able to be identified."
 		Write-Host "ERROR: No user was able to be identified."
 		$Stats["Errors:"]++
 	} Else {
-		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Mostfailedloginacc had the most login failures."
+		Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: $Mostfailedloginacc had the most login failures."
 	}
 
 	# Querying the IP that is associated with the most failed logins on the device.
@@ -107,11 +107,11 @@ If ($Count -eq 0){
 	Select-Object -First 1 -ExpandProperty IPAddress
 
 	If ([string]::IsNullOrWhiteSpace($Mostfailedip)) {
-		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) ERROR: No IP was able to be identified."
+		Add-Content -Path $LogFile -Value "$(Get-Timestamp) ERROR: No IP was able to be identified."
 		Write-Host "ERROR: No IP was able to be identified."
 		$Stats["Errors:"]++
 	} Else {
-		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Mostfailedip is the IP assocaited with the most login failures."
+		Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: $Mostfailedip is the IP assocaited with the most login failures."
 	}
 	$Stats["MostFailures:"] = $Mostfailedloginacc
 	$Stats["MostCommonIP:"] = $Mostfailedip
