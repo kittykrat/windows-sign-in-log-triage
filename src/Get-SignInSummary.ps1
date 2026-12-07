@@ -19,7 +19,7 @@ $Stats = [ordered]@{"Errors"=0; "Warnings"=0}
 Function Add-LogEntry($Level, $Message)
 {
   $LogMessage = "$(Get-Timestamp) ${Level}: $Message"
-  Add-Content -Path $LogFfile -Value $LogMessage
+  Add-Content -Path $LogFile -Value $LogMessage
   Switch ($Level) {
   "WARNING" { $Stats["Warnings"]++ ; Break}
   "ERROR" { $Stats["Errors"]++ ; Break}
