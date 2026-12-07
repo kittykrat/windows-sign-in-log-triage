@@ -71,7 +71,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | ForEach-Object {
 
 # Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | Format-List *
 $FailedLogCount = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625}).Count
-($Stats["FailedLogins"] + $FailedLogCount)
+($Stats["FailedLogins"] += $FailedLogCount)
 
 
 #####################
