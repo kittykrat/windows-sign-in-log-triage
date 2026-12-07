@@ -58,6 +58,6 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625}
 ### END OF SCRIPT ###
 #####################
 
-Write-Host " ############# `n### SUMMARY ###`n###############`n`n"
-$Stats
+#Write-Host " ############# `n### SUMMARY ###`n###############`n`n"
+#$Stats
 Add-LogEntry "INFO" "Script has successfully completed."
