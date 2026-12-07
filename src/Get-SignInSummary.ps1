@@ -34,7 +34,7 @@ Function Get-TimeStamp
 
 # If no LogFile was name was defined, set LogFile name
 $now = Get-Date -Format "yyyy-dd-MM_hh-mm-ss"
-If (!Logfile) { $LogFile = "$PSScriptRoot\$now.log" }
+$LogFile = "$PSScriptRoot\FailedSignins.$now.log"
 
 Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username running the script from $env:computername"
 
