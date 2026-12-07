@@ -67,13 +67,13 @@ Write-Host "`n`n$FailedIP is the IP assocaited with the most login failures." -F
 
 Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -ErrorAction SilentlyCotinue | ForEach-Object {
   [PSCustomObject]@{
-    TimeCreated = $_.TimeCreated
+    TimeCreated = $($_.TimeCreated).ToString("o")
     ComputerName = $_.MachineName
     AccountName = $_.Properties[5].Value
     'Workstation Name' = $_.Properties[13].Value
     'IP Address' $_.Properties [19].Value
   }
-} | Format-Table -AutoSize
+} | ConvertTo-Json | Set-Content -Path "$PSScriptRoot\output.json"
 
 # Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | Format-List *
 $FailedLogCount = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -ErrorAction SilentlyCotinue}).Count
