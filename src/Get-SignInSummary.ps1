@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-  A brief description of what the script does.
+  Looks at Windows event ids for failed logins.
 .DESCRIPTION
-  A detailed description of the script's logic, prerequisites, and intent.
+  Projected idea is to take Windows event id 4625 and output details for the user to get failed logins on the current machine.
 .PARAMETER Example
   The example property where it will do specified action
 .EXAMPLE
-  .\gather_failed_logins.ps1 -Property "Example" -Verbose
+  .\Get-SignInSummary.ps1 -Property "Example" -Verbose
 .NOTES
-  Author: YOUR NAME HERE
-  Date: 2026-12-04
+  Author: kittykrat
+  Date: 2026-12-07
 #>
 
 $ErrorActionPreference = "Stop"
@@ -42,7 +42,16 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 ### BEGINNING OF SCRIPT ###
 ###########################
 
-# <INSERT YOUR SCRIPT HERE>
+$Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625}).Count
+Write-Host "`n`n$Count failed logons identified within the file."
+
+Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | ForEach-Object {
+  [PSCustomObject]@{
+    TimeCreated = $_.TimeCreated
+    ComputerName = $_.MachineName
+    AccountName = $_.Properties[5].Value
+  }
+}
 
 #####################
 ### END OF SCRIPT ###
