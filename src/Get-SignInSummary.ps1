@@ -12,6 +12,11 @@
   Date: 2026-12-04
 #>
 
+[CmdletBinding()]
+param (
+  [string]$Example
+)
+
 $ErrorActionPreference = "Stop"
 
 $Stats = [ordered]@{"Errors"=0; "Warnings"=0}
