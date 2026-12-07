@@ -76,9 +76,8 @@ If ($Count -eq 0){
 	Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
 	  [PSCustomObject]@{
 	    TimeCreated = $($_.TimeCreated).ToString("o")
-	    ComputerName = $_.MachineName
 	    AccountName = $_.Properties[5].Value
-	    'Workstation Name' = $_.Properties[13].Value
+		ComputerName = $_.Properties[13].Value
 	    'IP Address' $_.Properties [19].Value
 	  }
 	} | ConvertTo-Json | Set-Content -Path "$PSScriptRoot\output.json"
