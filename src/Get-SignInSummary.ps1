@@ -11,9 +11,9 @@
   Author: kittykrat
   Date: 2026-12-07
 #>
-
-param(
-[string]$Daysago
+[CmdletBinding()]
+  param(
+  [string]$Daysago
 )
 
 If (!Daysago) {$Datesrch = (Get-Date).AddDays(-1) } Else { $Datesrch = (Get-Date).AddDays(-$Daysago)}
@@ -48,24 +48,24 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 ### BEGINNING OF SCRIPT ###
 ###########################
 
-$Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -ErrorAction SilentlyCotinue).Count
-Write-Host "`n`n$Count failed logons identified within the file."
+$Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue).Count
+Write-Verbose " $Count failed logons identified within the file."
 
-$FailedAcc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -ErrorAction SilentlyCotinue |
+$FailedAcc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue |
 Group-Object -Property {$_.Properties[5].Value |
 Select-Object Count, @{Name='AccountName'; Expression{$_.Name}} |
 Sort-Object Count -Descending |
 Select-Object -First 1 -ExpandProperty AccountName
-Write-Host "`n`n$FailedAcc had the most login failures." -ForegroundColor DarkCyan
+Write-Verbose " $FailedAcc had the most login failures." -ForegroundColor DarkCyan
 
-$FailedIP = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -ErrorAction SilentlyCotinue |
+$FailedIP = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue |
 Group-Object -Property {$_.Properties[19].Value |
 Select-Object Count, @{Name='IPAddress'; Expression{$_.Name}} |
 Sort-Object Count -Descending |
 Select-Object -First 1 -ExpandProperty IPAddress
-Write-Host "`n`n$FailedIP is the IP assocaited with the most login failures." -ForegroundColor DarkCyan
+Write-Verbose " $FailedIP is the IP assocaited with the most login failures." -ForegroundColor DarkCyan
 
-Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -ErrorAction SilentlyCotinue | ForEach-Object {
+Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
   [PSCustomObject]@{
     TimeCreated = $($_.TimeCreated).ToString("o")
     ComputerName = $_.MachineName
@@ -76,7 +76,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrc
 } | ConvertTo-Json | Set-Content -Path "$PSScriptRoot\output.json"
 
 # Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | Format-List *
-$FailedLogCount = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -ErrorAction SilentlyCotinue}).Count
+$FailedLogCount = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$(Datesrch)} -Verbose:$false -ErrorAction SilentlyContinue}).Count
 ($Stats["FailedLogins"] += $FailedLogCount)
 
 
@@ -84,6 +84,7 @@ $FailedLogCount = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; 
 ### END OF SCRIPT ###
 #####################
 
-Write-Host "`n`n############# `n### SUMMARY ###`n###############`n`n"
+Write-Host " ############# `n### SUMMARY ###`n###############`n`n"
 $Stats
 Add-LogEntry "INFO" "Script has successfully completed."
+}
