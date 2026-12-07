@@ -14,7 +14,7 @@
 
 $ErrorActionPreference = "Stop"
 
-$Stats = [ordered]@{"Errors"=0; "Warnings"=0}
+$Stats = [ordered]@{"Errors"=0; "Warnings"=0; "FailedLogins"=0}
 
 Function Add-LogEntry($Level, $Message)
 {
@@ -45,13 +45,34 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 $Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625}).Count
 Write-Host "`n`n$Count failed logons identified within the file."
 
+$FailedAcc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} |
+Group-Object -Property {$_.Properties[5].Value |
+Select-Object Count, @{Name='AccountName'; Expression{$_.Name}} |
+Sort-Object Count -Descending |
+Select-Object -First 1 -ExpandProperty AccountName
+Write-Host "`n`n$FailedAcc had the most login failures." -ForegroundColor DarkCyan
+
+$FailedIP = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} |
+Group-Object -Property {$_.Properties[19].Value |
+Select-Object Count, @{Name='IPAddress'; Expression{$_.Name}} |
+Sort-Object Count -Descending |
+Select-Object -First 1 -ExpandProperty IPAddress
+Write-Host "`n`n$FailedIP is the IP assocaited with the most login failures." -ForegroundColor DarkCyan
+
 Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | ForEach-Object {
   [PSCustomObject]@{
     TimeCreated = $_.TimeCreated
     ComputerName = $_.MachineName
     AccountName = $_.Properties[5].Value
+    'Workstation Name' = $_.Properties[13].Value
+    'IP Address' $_.Properties [19].Value
   }
-}
+} | Format-Table -AutoSize
+
+# Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | Format-List *
+$FailedLogCount = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625}).Count
+($Stats["FailedLogins"] + $FailedLogCount)
+
 
 #####################
 ### END OF SCRIPT ###
