@@ -1,16 +1,10 @@
 <#
-.SYNOPSIS
-  A brief description of what the script does.
-.DESCRIPTION
-  A detailed description of the script's logic, prerequisites, and intent.
-.PARAMETER Example
-  The example property where it will do specified action
-.EXAMPLE
-  .\gather_failed_logins.ps1 -Property "Example" -Verbose
-.NOTES
-  Author: kittykrat
-  Date: 2026-12-07
+PESTER TEST FILE FOR Get-SignInSummary.ps1
 #>
+
+BeforeAll {
+    . "$PSScriptRoot/../src/Get-SignInSummary.ps1"
+}
 
 $ErrorActionPreference = "Stop"
 
@@ -34,7 +28,7 @@ Function Get-TimeStamp
 
 # If no LogFile was name was defined, set LogFile name
 $now = Get-Date -Format "yyyy-dd-MM_hh-mm-ss"
-If (!Logfile) { $LogFile = "$PSScriptRoot\$now.log" }
+$LogFile = "$PSScriptRoot\$now.log"
 
 Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username running the script from $env:computername"
 
@@ -42,7 +36,22 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 ### BEGINNING OF SCRIPT ###
 ###########################
 
-# <INSERT YOUR SCRIPT HERE>
+Describe "Get-SignInSummary" {
+    It "Counts one failed sign-in" {
+        $events = @(
+            [pscustomobject]@{
+                EventId = 4625
+                Account = "alice"
+                IpAddress = "192.0.2.10"
+                TimeCreated = [datetime]"2026-01-10 10:30:00"
+            }
+        )
+
+        $result = Get-SignInSummary -Events $events
+
+        $result.TotalFailures | Should -Be 1
+    }
+}
 
 #####################
 ### END OF SCRIPT ###
