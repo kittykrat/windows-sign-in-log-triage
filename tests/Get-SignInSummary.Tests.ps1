@@ -36,6 +36,8 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 ### BEGINNING OF SCRIPT ###
 ###########################
 
+# a useful test suite would cover at least valid 4625 events, ignored event types, duplicate source IPs, missing fields, empty input, and invalid timestamps.
+
 Describe "Get-SignInSummary" {
     It "Counts one failed sign-in" {
         $events = @(
