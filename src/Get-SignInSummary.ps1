@@ -16,11 +16,9 @@
   [string]$Daysago = 4
 )
 
-If ($Daysago = 4) { $StartDate = (Get-Date).AddDays(-4) } Else { $StartDate = (Get-Date).AddDays(-$Daysago)}
-
 $ErrorActionPreference = "Stop"
 
-$Stats = [ordered]@{"FailedLogins:"=0; "MostFailures:"=""; "MostCommonIP:"=""; "TimeRange:"=""; "Errors:"=0; "Warnings:"=0}
+$Stats = [ordered]@{"FailedLogins:"=0; "MostFailures:"=""; "MostCommonIP:"=""; "TimeRange:"=""; "VerboseWasUsed:"="$false"; "Errors:"=0; "Warnings:"=0}
 
 Function Add-LogEntry($Level, $Message)
 {
@@ -39,10 +37,26 @@ Function Get-TimeStamp
 }
 
 # If no LogFile was name was defined, set LogFile name
-$now = Get-Date -Format "yyyy-dd-MM_hh-mm-ss"
-$LogFile = "$PSScriptRoot\FailedSignins.$now.log"
+$Now = Get-Date -Format "yyyy-dd-MM_hh-mm-ss"
+$LogFile = "$PSScriptRoot\FailedSignins.$Now.log"
 
 Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username running the script from $env:computername"
+
+If ($Daysago -eq 4) { 
+	$StartDate = (Get-Date).AddDays(-4) 
+	Set-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User did not specify Daysago value, using defaults..."
+} Else { 
+$StartDate = (Get-Date).AddDays(-$Daysago)
+Set-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User specified Daysago value! Value: $Daysago"
+}
+
+If ($PSBoundParameters.ContainsKey('Verbose')) { 
+	$Stats["VerboseWasUsed:"] "$true"
+	Set-Content -Path $LogFfile -Value "$(Get-Timestamp) EVENT: Starting Script in Verbose mode!"
+} Else { 
+	$Stats["VerboseWasUsed:"] "$false"
+}
+
 
 ###########################
 ### BEGINNING OF SCRIPT ###
@@ -89,3 +103,4 @@ $Stats["TimeRange:"] = "$Daysago Days ago"
 Write-Host " ############# `n### SUMMARY ###`n###############`n`n"
 $Stats
 Add-LogEntry "INFO" "Script has successfully completed."
+}
