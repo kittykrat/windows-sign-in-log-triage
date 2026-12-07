@@ -57,6 +57,60 @@ If ($PSBoundParameters.ContainsKey('Verbose')) {
 	$Stats["VerboseWasUsed:"] = "$false"
 }
 
+[CmdletBinding()]
+param(
+    [ValidateRange(1, 365)]
+    [int]$DaysAgo = 4
+)
+
+function Get-SignInSummary {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object[]]$Events
+    )
+
+    $accountGroups = @(
+        $Events |
+            Where-Object AccountName |
+            Group-Object AccountName |
+            Sort-Object Count -Descending
+    )
+
+    $ipGroups = @(
+        $Events |
+            Where-Object IPAddress |
+            Group-Object IPAddress |
+            Sort-Object Count -Descending
+    )
+
+    [pscustomobject]@{
+        FailedLogins = $Events.Count
+        MostFailures = if ($accountGroups.Count) { $accountGroups[0].Name } else { $null }
+        MostCommonIP = if ($ipGroups.Count) { $ipGroups[0].Name } else { $null }
+    }
+}
+
+# Script's main work: get events, turn them into records, summarize, and report.
+$startDate = (Get-Date).AddDays(-$DaysAgo)
+
+$events = @(
+    Get-WinEvent -FilterHashtable @{
+        LogName   = 'Security'
+        Id        = 4625
+        StartTime = $startDate
+    } |
+    ForEach-Object {
+        [pscustomobject]@{
+            AccountName = $_.Properties[5].Value
+            IPAddress   = $_.Properties[19].Value
+            TimeCreated = $_.TimeCreated
+        }
+    }
+)
+
+$summary = Get-SignInSummary -Events $events
+$summary
 
 ###########################
 ### BEGINNING OF SCRIPT ###
