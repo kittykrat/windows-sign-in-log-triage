@@ -13,11 +13,12 @@
 #>
 [CmdletBinding()]
   param(
+  [int]$Daysago = 1
 )
 
 $ErrorActionPreference = "Stop"
 
-$Stats = [ordered]@{"VerboseWasUsed:"="$false"; "Errors:"=0; "Warnings:"=0}
+$Stats = [ordered]@{"TimeRange:"="NULL"; "VerboseWasUsed:"="$false"; "Errors:"=0; "Warnings:"=0}
 
 Function Add-LogEntry($Level, $Message)
 {
@@ -36,10 +37,21 @@ Function Get-TimeStamp
 }
 
 # If no LogFile was name was defined, set LogFile name
-$Now = Get-Date -Format "yyyy-dd-MM_hh-mm-ss"
+$Now = Get-Date -Format "yyyy-MM-dd_hh-mm-ss"
 $LogFile = "$PSScriptRoot\FailedSignins.$Now.log"
 
 Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username running the script from $env:computername"
+
+Function CalcDaysAgo($Daysago) {
+	If ($Daysago -eq 1) { 
+		$StartDate = (Get-Date).AddDays(-1) 
+		Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: User did not specify Daysago value, using defaults..."
+	} Else { 
+		$StartDate = (Get-Date).AddDays(-$Daysago)
+		Add-Content -Path $LogFile -Value "$(Get-Timestamp) INFO: User specified Daysago value! Value: $Daysago"
+	}
+	Return $StartDate
+}
 
 If ($PSBoundParameters.ContainsKey('Verbose')) { 
 	$Stats["VerboseWasUsed:"] = "$true"
@@ -51,9 +63,18 @@ If ($PSBoundParameters.ContainsKey('Verbose')) {
 ###########################
 ### BEGINNING OF SCRIPT ###
 ###########################
-
-Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625}
-
+Function Get-FailedSignIns {
+CalcDaysAgo
+		$events = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
+	  		[PSCustomObject]@{
+			    TimeCreated = $($_.TimeCreated).ToString("o")
+			    AccountName = $_.Properties[5].Value
+				ComputerName = $_.Properties[13].Value
+			    'IP Address' $_.Properties [19].Value
+		}
+	}
+	Return $events
+}
 #####################
 ### END OF SCRIPT ###
 #####################
