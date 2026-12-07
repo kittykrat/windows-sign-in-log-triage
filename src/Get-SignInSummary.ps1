@@ -62,39 +62,64 @@ If ($PSBoundParameters.ContainsKey('Verbose')) {
 ### BEGINNING OF SCRIPT ###
 ###########################
 
+# Queries using the $StartDate value that gets specified earlier to check X days ago where X is the value "$Daysago" subtracted by today's date.
 $Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue).Count
-Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Count failed logons identified within the file."
 
-$FailedAcc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
-Group-Object -Property {$_.Properties[5].Value |
-Select-Object Count, @{Name='AccountName'; Expression{$_.Name}} |
-Sort-Object Count -Descending |
-Select-Object -First 1 -ExpandProperty AccountName
-Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $FailedAcc had the most login failures."
+# We evaluate the value of the $Count to see our next action.
+If ($Count -eq 0){
+	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) WARNING: No Events found within selected time range.""
+	Write-Warning "WARNING: No Events found within selected time range."
+	$Stats["Warnings:"]++
+} Else {
+	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Count failed logons identified within the file."
 
-$FailedIP = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
-Group-Object -Property {$_.Properties[19].Value |
-Select-Object Count, @{Name='IPAddress'; Expression{$_.Name}} |
-Sort-Object Count -Descending |
-Select-Object -First 1 -ExpandProperty IPAddress
-Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $FailedIP is the IP assocaited with the most login failures."
+	Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
+	  [PSCustomObject]@{
+	    TimeCreated = $($_.TimeCreated).ToString("o")
+	    ComputerName = $_.MachineName
+	    AccountName = $_.Properties[5].Value
+	    'Workstation Name' = $_.Properties[13].Value
+	    'IP Address' $_.Properties [19].Value
+	  }
+	} | ConvertTo-Json | Set-Content -Path "$PSScriptRoot\output.json"
+	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: Successfully exported to JSON."
+	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) FILECREATED: $PSScriptRoot\Output\output.json"
 
-Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
-  [PSCustomObject]@{
-    TimeCreated = $($_.TimeCreated).ToString("o")
-    ComputerName = $_.MachineName
-    AccountName = $_.Properties[5].Value
-    'Workstation Name' = $_.Properties[13].Value
-    'IP Address' $_.Properties [19].Value
-  }
-} | ConvertTo-Json | Set-Content -Path "$PSScriptRoot\output.json"
+	# Querying the User Account that is associated with the most failed logins on the device.
+	$Mostfailedloginacc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
+	Group-Object -Property {$_.Properties[5].Value |
+	Select-Object Count, @{Name='AccountName'; Expression{$_.Name}} |
+	Sort-Object Count -Descending |
+	Select-Object -First 1 -ExpandProperty AccountName
+	
+	If ([string]::IsNullOrWhiteSpace($Mostfailedloginacc)) {
+		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) ERROR: No user was able to be identified."
+		Write-Host "ERROR: No user was able to be identified."
+		$Stats["Errors:"]++
+	} Else {
+		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Mostfailedloginacc had the most login failures."
+	}
 
+	# Querying the IP that is associated with the most failed logins on the device.
+	$Mostfailedip = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
+	Group-Object -Property {$_.Properties[19].Value |
+	Select-Object Count, @{Name='IPAddress'; Expression{$_.Name}} |
+	Sort-Object Count -Descending |
+	Select-Object -First 1 -ExpandProperty IPAddress
+
+	If ([string]::IsNullOrWhiteSpace($Mostfailedip)) {
+		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) ERROR: No IP was able to be identified."
+		Write-Host "ERROR: No IP was able to be identified."
+		$Stats["Errors:"]++
+	} Else {
+		Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Mostfailedip is the IP assocaited with the most login failures."
+	}
+	$Stats["MostFailures:"] = $Mostfailedloginacc
+	$Stats["MostCommonIP:"] = $Mostfailedip
+}
 # Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625} | Format-List *
 $Stats["FailedLogins:"] += $Count
-$Stats["MostFailures:"] = $Mostfailedloginacc
-$Stats["MostCommonIP:"] = $Mostfailedip
 $Stats["TimeRange:"] = "$Daysago Days ago"
-
 
 #####################
 ### END OF SCRIPT ###
