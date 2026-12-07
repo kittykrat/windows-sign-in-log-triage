@@ -44,15 +44,15 @@ Set-Content -Path $LogFile -Value "$(Get-TimeStamp) INFO: User $env:Username run
 
 If ($Daysago -eq 4) { 
 	$StartDate = (Get-Date).AddDays(-4) 
-	Set-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User did not specify Daysago value, using defaults..."
+	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User did not specify Daysago value, using defaults..."
 } Else { 
-$StartDate = (Get-Date).AddDays(-$Daysago)
-Set-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User specified Daysago value! Value: $Daysago"
+	$StartDate = (Get-Date).AddDays(-$Daysago)
+	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: User specified Daysago value! Value: $Daysago"
 }
 
 If ($PSBoundParameters.ContainsKey('Verbose')) { 
 	$Stats["VerboseWasUsed:"] "$true"
-	Set-Content -Path $LogFfile -Value "$(Get-Timestamp) EVENT: Starting Script in Verbose mode!"
+	Add-Content -Path $LogFfile -Value "$(Get-Timestamp) EVENT: Starting Script in Verbose mode!"
 } Else { 
 	$Stats["VerboseWasUsed:"] "$false"
 }
@@ -63,21 +63,21 @@ If ($PSBoundParameters.ContainsKey('Verbose')) {
 ###########################
 
 $Count = (Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue).Count
-Write-Verbose " $Count failed logons identified within the file."
+Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $Count failed logons identified within the file."
 
 $FailedAcc = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
 Group-Object -Property {$_.Properties[5].Value |
 Select-Object Count, @{Name='AccountName'; Expression{$_.Name}} |
 Sort-Object Count -Descending |
 Select-Object -First 1 -ExpandProperty AccountName
-Write-Verbose " $FailedAcc had the most login failures." -ForegroundColor DarkCyan
+Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $FailedAcc had the most login failures."
 
 $FailedIP = Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue |
 Group-Object -Property {$_.Properties[19].Value |
 Select-Object Count, @{Name='IPAddress'; Expression{$_.Name}} |
 Sort-Object Count -Descending |
 Select-Object -First 1 -ExpandProperty IPAddress
-Write-Verbose " $FailedIP is the IP assocaited with the most login failures." -ForegroundColor DarkCyan
+Add-Content -Path $LogFfile -Value "$(Get-Timestamp) INFO: $FailedIP is the IP assocaited with the most login failures."
 
 Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=$($StartDate)} -Verbose:$false -ErrorAction SilentlyContinue | ForEach-Object {
   [PSCustomObject]@{
@@ -103,4 +103,3 @@ $Stats["TimeRange:"] = "$Daysago Days ago"
 Write-Host " ############# `n### SUMMARY ###`n###############`n`n"
 $Stats
 Add-LogEntry "INFO" "Script has successfully completed."
-}
