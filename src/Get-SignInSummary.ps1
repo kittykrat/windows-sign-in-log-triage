@@ -89,4 +89,3 @@ $Stats["TimeRange:"] = "$Daysago Days ago"
 Write-Host " ############# `n### SUMMARY ###`n###############`n`n"
 $Stats
 Add-LogEntry "INFO" "Script has successfully completed."
-}
