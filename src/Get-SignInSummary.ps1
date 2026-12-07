@@ -18,7 +18,7 @@
 
 $ErrorActionPreference = "Stop"
 
-$Stats = [ordered]@{"FailedLogins:"=0; "MostFailures:"=""; "MostCommonIP:"=""; "TimeRange:"=""; "VerboseWasUsed:"="$false"; "Errors:"=0; "Warnings:"=0}
+$Stats = [ordered]@{"FailedLogins:"=0; "MostFailures:"="NULL"; "MostCommonIP:"="NULL"; "TimeRange:"=""; "VerboseWasUsed:"="$false"; "Errors:"=0; "Warnings:"=0}
 
 Function Add-LogEntry($Level, $Message)
 {
